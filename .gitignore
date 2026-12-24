@@ -1,0 +1,3 @@
+# Claude Code lays its type files here while a plugin is developed
+.claude-plugin/types/
+tsconfig.json
