@@ -6,8 +6,8 @@ import type { EngineInterface, Register } from 'claude-code'
 import { type Run, base, dataFiles, find, namedIn, shown, wasRun, withScripts } from './files'
 import { type Look, look } from './look'
 import { type Rows, howMany, FILE, type Issue, type Problem, addNote, dropNote, parse, record, seen } from './issues'
-import { type Models, type Project, findProject, joinedFrom, listModels, parents, upstream } from './project'
-import { count, fetchTables } from './dbt'
+import { count, lookBehind } from './dbt'
+import { type Models, type Project, findProject, listModels, upstream } from './project'
 import { readTables } from './table'
 import * as words from './words'
 
@@ -57,7 +57,7 @@ async function lookForNew($: EngineInterface, here: Project, dbt: string): Promi
     const model = { name, tables: await upstream($, models, name), isLooked: false, isChecked: false, isReminded: false }
     fresh.set(name, model)
     found.push(model)
-    const looks = await lookBehind($, here, dbt, models, name)
+    const looks = await lookBehind($, here, dbt, models, name, today())
     if (looks === null) continue
     model.isLooked = model.isChecked = true // from here on its points count
     number(looks)
@@ -76,20 +76,11 @@ function number(looks: readonly Look[], name?: string): void {
   }
 }
 
-/** Goes through the tables that a model reads from. Null if dbt can't hand them over. */
-async function lookBehind($: EngineInterface, here: Project, dbt: string, models: Models, name: string): Promise<Look[] | null> {
-  const read = async (one: string) => $.fs.read(models.get(one) ?? '').catch(() => '')
-  const sql = await read(name)
-  const wanted = await Promise.all(parents(sql).slice(0, 5).map(async one => ({ ...one, from: joinedFrom(await read(one.name)) })))
-  const tables = await fetchTables($, here, dbt, wanted, sql)
-  return tables === null ? null : look(tables, today(), sql)
-}
-
 /** Whether something that odd-rows found is still there: 0 rows if it's gone, null if it can't tell. */
 async function stillThere($: EngineInterface, dbt: string, issue: Issue): Promise<{ rows: number | undefined } | null> {
   const model = [...issue.affects, ...issue.handledIn][0] ?? ''
   const tables = project === null ? await readTables($, `${folder}/${issue.table.replace(/, sheet .*$/, '')}`).catch(() => null) : null
-  const looks = project !== null ? await lookBehind($, project, dbt, await listModels($, project), model) : tables === null ? null : look(tables, today())
+  const looks = project !== null ? await lookBehind($, project, dbt, await listModels($, project), model, today()) : tables === null ? null : look(tables, today())
   if (looks === null) return null
   const words = (text: string) => text.replace(/\babout |[\d.,]+/g, '') // the numbers may have changed
   const same = looks.flatMap(one => one.points).find(point => words(point.text) === words(issue.what))
@@ -147,12 +138,24 @@ function answered(answers: readonly Answer[]): (Problem & { rows: number })[] {
   })
 }
 
+/** Some models send a list as text, or one entry without a list around it. */
+function asList(value: unknown): unknown {
+  if (value === undefined || value === null || value === '') return []
+  if (typeof value !== 'string') return Array.isArray(value) || typeof value !== 'object' ? value : [value]
+  try {
+    return asList(JSON.parse(value))
+  } catch {
+    return value
+  }
+}
+
 /** The agent's answers to the points, or what is missing in them. */
-function readAnswers(value: unknown): Answer[] | string {
+function readAnswers(given: unknown): Answer[] | string {
+  const value = asList(given)
   if (!Array.isArray(value)) return 'answers has to be a list, empty if there were no points.'
   const answers = (value as Record<string, unknown>[]).map(one => ({
-    point: Number(one?.point), verdict: String(one?.verdict ?? ''), why: String(one?.why ?? '').trim(),
-    effect: String(one?.effect ?? '').trim(), handled: one?.handled === true,
+    point: Number(one?.point), verdict: String(one?.verdict ?? '').trim().toLowerCase(), why: String(one?.why ?? '').trim(),
+    effect: String(one?.effect ?? '').trim(), handled: String(one?.handled) === 'true',
   }))
   const open = answers.filter(one => one.verdict === 'unclear' && NONE.test(one.effect) && points.get(one.point)?.isAsked === false)
   const bad = answers.find(one => !points.has(one.point) || !/^(wrong|unclear|real)$/.test(one.verdict) || one.why === '' || one.effect === '')
@@ -176,7 +179,7 @@ async function reportOnFiles($: EngineInterface, input: Record<string, unknown>)
   const result = String(input.result ?? '').trim() || 'the answer'
   const recorded: { issue: Issue; rows: Rows; note: string | null }[] = []
   const refused: string[] = []
-  const counts = ((input.problems ?? []) as Record<string, unknown>[]).map(one => Number(one.rows ?? NaN))
+  const counts = (asList(input.problems) as Record<string, unknown>[]).map(one => Number(one.rows ?? NaN))
   if (!counts.every(rows => Number.isInteger(rows) && rows >= 0)) return { deny: words.NO_COUNT }
   const write = async (problem: Problem, rows: Rows) => {
     const { text, issue } = record(await readList($, folder), problem, result, rows, today())
@@ -224,7 +227,8 @@ function showsData(value: unknown): boolean {
 }
 
 /** The reported problems, or what is missing in them. */
-function readProblems(value: unknown, place: 'table' | 'file' = 'table'): Problem[] | string {
+function readProblems(given: unknown, place: 'table' | 'file' = 'table'): Problem[] | string {
+  const value = asList(given)
   if (!Array.isArray(value)) return 'problems has to be a list, empty if nothing is wrong.'
   const problems: Problem[] = []
   for (const one of value as Record<string, unknown>[]) {
@@ -236,7 +240,7 @@ function readProblems(value: unknown, place: 'table' | 'file' = 'table'): Proble
       what: text('what'),
       effect: text('effect'),
       proof: text('proof'),
-      handled: one.handled === true,
+      handled: String(one.handled) === 'true',
       ...(typeof one.same_as === 'number' ? { sameAs: one.same_as } : {}),
     })
   }

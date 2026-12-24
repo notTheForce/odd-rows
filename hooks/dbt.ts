@@ -3,7 +3,8 @@
 
 import type { EngineInterface } from 'claude-code'
 
-import type { Project } from './project'
+import { type Look, look } from './look'
+import { type Models, type Project, joinedFrom, parents } from './project'
 import type { Table } from './table'
 
 export type Counted = { rows: number } | { error: string } | { noDbt: true }
@@ -138,4 +139,15 @@ export async function fetchTables(
   } catch {
     return null
   }
+}
+
+/** Goes through the tables that a model reads from. Null if dbt can't hand them over. */
+export async function lookBehind(
+  $: EngineInterface, project: Project, command: string, models: Models, name: string, today: string,
+): Promise<Look[] | null> {
+  const read = async (one: string) => $.fs.read(models.get(one) ?? '').catch(() => '')
+  const sql = await read(name)
+  const wanted = await Promise.all(parents(sql).slice(0, 5).map(async one => ({ ...one, from: joinedFrom(await read(one.name)) })))
+  const tables = await fetchTables($, project, command, wanted, sql)
+  return tables === null ? null : look(tables, today, sql)
 }

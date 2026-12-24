@@ -1,0 +1,22 @@
+{
+  "name": "odd-rows",
+  "version": "0.6.0",
+  "description": "Looks through CSV and Excel files and dbt models without any AI, and lists what stands out.",
+  "license": "MIT",
+  "author": "notTheForce",
+  "repository": "github:notTheForce/odd-rows",
+  "type": "module",
+  "bin": {
+    "odd-rows": "cli/odd-rows.mjs"
+  },
+  "files": [
+    "cli/odd-rows.mjs"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npx esbuild@0.28 cli/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=cli/odd-rows.mjs",
+    "test": "node --test cli/test.mjs"
+  }
+}

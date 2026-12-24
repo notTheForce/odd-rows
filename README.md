@@ -61,6 +61,28 @@ Then ask as you always do, for example "How much did we bill each month? It's in
 
 If the plugin can't find dbt, set the option `dbt`, for example to `uv run dbt`.
 
+## Other models and other agents
+
+**Claude Code with another model,** for example a local one: install the plugin as above. Its search needs no AI, so it finds the same things. How
+well they get answered depends on the model. So far it was only tried with Claude Haiku 5.5.
+
+**Any other agent, or your own code:** the same search as a command. It needs Node 20 or newer and git, and no AI.
+
+    npx github:notTheForce/odd-rows sales.csv
+
+It prints what stands out, in words that a model understands. It also takes several files, Excel files and dbt models
+(`models/rpt_sales.sql`), and with `--json` it's made for code. For an agent, put a line like this into its instructions, for example into
+`AGENTS.md`:
+
+    Before you use numbers from a CSV or Excel file, run `npx github:notTheForce/odd-rows <file>` and check every point it lists.
+
+**Apps that take MCP servers,** such as LM Studio:
+
+    { "mcpServers": { "odd-rows": { "command": "npx", "args": ["-y", "github:notTheForce/odd-rows", "mcp"] } } }
+
+Outside Claude Code the agent gets the same list, but nobody sends it back if it ignores it. `DATA_ISSUES.md` and the reminders also only come with
+the plugin.
+
 ## Good to know
 
 - **It can't find everything.** It sees what is unusual in a table. In a test with 12 problems it wasn't built for, it pointed at 6.

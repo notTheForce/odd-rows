@@ -307,6 +307,17 @@ test('"unclear" without an effect is asked back once', async ($, on) => {
   expect((await report('April is missing in the half-year')).result).toContain('Number 1 in DATA_ISSUES.md')
 })
 
+test('answers count however a model sends its list', async ($, on) => {
+  const files = { '/shop/sales.csv': csv(sales(days(0, 181)).filter(row => !row.startsWith('2025-04'))) } as Record<string, string>
+  world(on, files, () => 0)
+  readable(on, files)
+  await $.session.start({ ...start } as any)
+  await $.tool.call({ tool: 'Bash', command: 'head -5 sales.csv' } as any)
+  const one = { point: '1', verdict: 'Wrong', why: 'April has no rows', effect: 'April is missing', handled: 'false' }
+  const send = (answers: unknown) => $.tool.call({ tool: TOOL, result: 'sales', answers, problems: null } as any) as any
+  for (const answers of [JSON.stringify([one]), one, [one]]) expect((await send(answers)).result).toContain('Number 1 in DATA_ISSUES.md')
+})
+
 test('dbt: a database that never answers does not hold up the work', async ($, on) => {
   const files = project()
   world(on, files, () => 0, () => '', true)

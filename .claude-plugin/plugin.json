@@ -1,6 +1,6 @@
 {
   "name": "odd-rows",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Looks through the data behind your numbers. When Claude opens a CSV or Excel file or builds a dbt model, it lists what stands out, has Claude answer every point, tells you what is wrong, and writes it down for the next person.",
   "author": {
     "name": "notTheForce"
