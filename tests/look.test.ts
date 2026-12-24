@@ -34,6 +34,12 @@ test('what stands out is found and said in plain words', () => {
   expect(found(['date', 'space', 'calls'], usage)).toEqual(['22 January 2025 to 30 January 2025: calls has exactly the same values as 21 January 2025.'])
 })
 
+test('only somebody can be a test, not a job', () => {
+  const staff = (column: string) => found([column, 'date', 'pay'], orders().map((row, n) => [n % 40 ? `Kim ${n % 300}` : 'QA Engineer', String(row[1]), String(row[4])])).join()
+  expect(staff('job_role')).not.toContain('looks like a test')
+  expect(staff('customer')).toContain('customer looks like a test in 28 rows, such as "QA Engineer".')
+})
+
 test('with a sample, the numbers of rows are estimates for the whole table', () => {
   const rows = orders()
   const twice = table(COLUMNS, [...rows, ...rows.filter(in4)])

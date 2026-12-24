@@ -38,6 +38,7 @@ const TOTAL = /^\s*(grand |sub)?-?totals?\b|^\s*(sum|gesamt|summe)\s*$/i
 const NO_DATE = /^(0001-01-01|1753-01-01|1899-12-3[01]|1900-01-01|1970-01-01)/
 const OFTEN_BELOW = /temp|celsius|fahrenheit|(^|_)(lat|lon|lng|net)(_|$)|latitude|longitude|change|diff|delta|growth|profit|margin|balance|return|gain|loss|variance|deviation|altitude|elevation|offset/i
 const TEST = /(^|[^\p{L}])(test|tests|testing|training|dummy|fake|demo|qa|sample|example)([^\p{L}]|$)/iu
+const WHO = /name|customer|client|account|user|mail|company|contact|owner|vendor|supplier|patient|member|guest|buyer/i // a QA engineer is no test, a customer called QA is
 const SAME_PLACE = [
   ['usa', 'us', 'unitedstates', 'unitedstatesofamerica', 'america'], ['uk', 'unitedkingdom', 'greatbritain', 'gb', 'england'],
   ['uae', 'unitedarabemirates'], ['netherlands', 'thenetherlands', 'holland'], ['czechia', 'czechrepublic'], ['southkorea', 'korea', 'republicofkorea'],
@@ -462,7 +463,7 @@ function values(columns: Column[], time: Time | null, size: number): Point[] {
       }
       if (counts.size <= 10 && /currency|(^|_)(curr|unit|uom)(_|$)/i.test(name)) points.push({ weight: 3, rows: second?.[1] ?? 0, text: `${name} holds more than one: ${[...counts].map(([value, n]) => `${value} (${rowsOf(n)})`).join(', ')}.` })
     }
-    if (kind === 'text' && !ID.test(name)) {
+    if (kind === 'text' && !ID.test(name) && WHO.test(name) && !/product|item|job|role|title|depart|categor|course/i.test(name)) {
       const tests = [...(isUnique ? new Set(cells.map(String)) : counts.keys())].filter(value => value.length < 60 && TEST.test(value))
       const rows = isUnique ? tests.length : tests.reduce((sum, value) => sum + (counts.get(value) ?? 0), 0)
       if (rows >= Math.max(2, size * 0.005) && rows <= size * 0.1 && tests.length <= 20) points.push({ weight: 2, rows, text: `${name} looks like a test in ${rowsOf(rows)}, such as "${tests[0]}".` })
