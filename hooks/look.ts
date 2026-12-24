@@ -363,7 +363,8 @@ function copies(columns: Column[], time: Time | null, size: number): Point[] {
       .filter((one, c) => n > 0 && one.now !== undefined && one.now === perColumn[c]?.get(sorted[n - 1] ?? '') && Number(one.now) !== 0)
       .map(one => one.name)
   const same = sorted.map((day, n) => ({ day, names: repeats(day, n) })).filter(one => one.names.length > 1 || (one.names.length === 1 && amounts.length === 1 && (perDay.get(one.day) ?? 0) > 4))
-    .filter(one => (perDay.get(one.day) ?? 0) > 2 || size === sorted.length)
+    // With one row per date, two of several columns can match by chance.
+    .filter(one => (perDay.get(one.day) ?? 0) > 2 || (size === sorted.length && one.names.length === amounts.length))
   const names = amounts.map(one => one.name).filter(name => same.every(one => one.names.includes(name)))
   if (same.length > 0 && same.length < sorted.length / 2 && names.length > 0) {
     const days = same.map(one => one.day)
@@ -501,7 +502,9 @@ function values(columns: Column[], time: Time | null, size: number): Point[] {
     const { usual, off } = unusual(typical, time.unit === 'day')
     const rows = off.reduce((sum, one) => sum + (perPeriod.get(one.period)?.length ?? 0), 0)
     if (off.length > 0 && rows >= size * 0.005) {
-      points.push({ of, weight: 3, rows, text: `${name} is on another scale in ${calledAll(off.map(one => one.period).sort(), all)}: typically ${show(off[0]?.middle ?? 0)}, in other ${time.unit}s ${show(usual)}.` })
+      const change = (off[0]?.middle ?? 0) / usual
+      const [what, weight] = change >= 2 || change <= 0.5 ? ['on another scale', 3] : [change > 1 ? 'unusually high' : 'unusually low', 2]
+      points.push({ of, weight, rows, text: `${name} is ${what} in ${calledAll(off.map(one => one.period).sort(), all)}: typically ${show(off[0]?.middle ?? 0)}, in other ${time.unit}s ${show(usual)}.` })
     }
     const stuck = typical.filter(one => one.list.length >= 20).map(one => {
       let [best, most, run] = [0, 0, 0]

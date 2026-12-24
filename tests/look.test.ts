@@ -34,6 +34,14 @@ test('what stands out is found and said in plain words', () => {
   expect(found(['date', 'space', 'calls'], usage)).toEqual(['22 January 2025 to 30 January 2025: calls has exactly the same values as 21 January 2025.'])
 })
 
+test('a table with one row a month: a typo is found, a chance match is not', () => {
+  const month = (n: number) => `${2024 + Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}-01`
+  const costs = Array.from({ length: 24 }, (_, n) => [month(n), 18000 + ((n * 370) % 900), 9000 + ((n * 530) % 1100), n === 4 ? 1330 : 1300 + n * 10])
+  expect(found(['month', 'wages', 'goods', 'energy'], costs)).toEqual([])
+  expect(found(['month', 'wages', 'goods', 'energy'], costs.map((row, n) => (n === 14 ? [...row.slice(0, 3), 14400] : row))))
+    .toEqual(['energy is 14,400 in March 2025. The months around it have about 1,450.'])
+})
+
 test('only somebody can be a test, not a job', () => {
   const staff = (column: string) => found([column, 'date', 'pay'], orders().map((row, n) => [n % 40 ? `Kim ${n % 300}` : 'QA Engineer', String(row[1]), String(row[4])])).join()
   expect(staff('job_role')).not.toContain('looks like a test')

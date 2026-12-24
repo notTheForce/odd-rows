@@ -7,7 +7,7 @@ import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
 // .claude-plugin/plugin.json
-var version = "0.6.0";
+var version = "0.6.1";
 
 // hooks/look.ts
 var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -323,7 +323,7 @@ function copies(columns, time, size) {
     return new Map([...held].map(([day, list]) => [day, list.length > 1 && list.every((one) => one === list[0]) ? "" : list.sort((a, b) => a - b).join()]));
   });
   const repeats = (day, n) => perColumn.map((held, c) => ({ name: amounts[c]?.name ?? "", now: held.get(day) })).filter((one, c) => n > 0 && one.now !== void 0 && one.now === perColumn[c]?.get(sorted[n - 1] ?? "") && Number(one.now) !== 0).map((one) => one.name);
-  const same = sorted.map((day, n) => ({ day, names: repeats(day, n) })).filter((one) => one.names.length > 1 || one.names.length === 1 && amounts.length === 1 && (perDay.get(one.day) ?? 0) > 4).filter((one) => (perDay.get(one.day) ?? 0) > 2 || size === sorted.length);
+  const same = sorted.map((day, n) => ({ day, names: repeats(day, n) })).filter((one) => one.names.length > 1 || one.names.length === 1 && amounts.length === 1 && (perDay.get(one.day) ?? 0) > 4).filter((one) => (perDay.get(one.day) ?? 0) > 2 || size === sorted.length && one.names.length === amounts.length);
   const names = amounts.map((one) => one.name).filter((name) => same.every((one) => one.names.includes(name)));
   if (same.length > 0 && same.length < sorted.length / 2 && names.length > 0) {
     const days = same.map((one) => one.day);
@@ -455,7 +455,9 @@ function values(columns, time, size) {
     const { usual, off } = unusual(typical, time.unit === "day");
     const rows = off.reduce((sum, one2) => sum + (perPeriod.get(one2.period)?.length ?? 0), 0);
     if (off.length > 0 && rows >= size * 5e-3) {
-      points.push({ of, weight: 3, rows, text: `${name} is on another scale in ${calledAll(off.map((one2) => one2.period).sort(), all)}: typically ${show(off[0]?.middle ?? 0)}, in other ${time.unit}s ${show(usual)}.` });
+      const change = (off[0]?.middle ?? 0) / usual;
+      const [what, weight] = change >= 2 || change <= 0.5 ? ["on another scale", 3] : [change > 1 ? "unusually high" : "unusually low", 2];
+      points.push({ of, weight, rows, text: `${name} is ${what} in ${calledAll(off.map((one2) => one2.period).sort(), all)}: typically ${show(off[0]?.middle ?? 0)}, in other ${time.unit}s ${show(usual)}.` });
     }
     const stuck = typical.filter((one2) => one2.list.length >= 20).map((one2) => {
       let [best, most, run] = [0, 0, 0];
