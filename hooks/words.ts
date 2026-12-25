@@ -146,7 +146,8 @@ export const FILE_SPEC = {
 }
 
 /** How to tell it. This stands next to the check and not in the answer to the report, because agents rightly don't take advice from tools. */
-const TELL = `If problems were recorded, the final message opens with them: what is wrong, which numbers it changes, and whether these are corrected, with a pointer to ${FILE}. It doesn't talk about the check itself. Rows are only left out if they are certainly wrong. What is merely unusual stays in.`
+const STYLE = `Then it answers the question itself, in full. It is written for someone who only asked the question: not a word about odd-rows, hooks, checks or an earlier version of the message, and ${FILE} is named as a plain file name, without a link.`
+const TELL = `If problems were recorded, the final message opens with them: what is wrong, which numbers it changes, and whether these are corrected, with a pointer to ${FILE}. ${STYLE} Rows are only left out if they are certainly wrong. What is merely unusual stays in.`
 const TELL_IN_FILES =
   'If the numbers go into a file that people open, such as a workbook or a chart, the warning goes in there too, right next to them.'
 
@@ -193,7 +194,7 @@ const VERDICTS = `Unusual doesn't have to mean wrong. So each point needs an ans
 - wrong, if the rows are certainly wrong
 - unclear, otherwise. A likely story, such as a busy month, is still unclear.
 
-The final message opens with the points that are wrong or unclear and change its numbers: what stands out, which numbers it changes, and whether these are corrected, with a pointer to ${FILE}. It leaves out the other points and doesn't talk about the check itself. Rows are only left out if they are certainly wrong.`
+The final message opens with the points that are wrong or unclear and change its numbers: what stands out, which numbers it changes, and whether these are corrected, with a pointer to ${FILE}. It leaves out the other points. ${STYLE} Rows are only left out if they are certainly wrong.`
 
 /** Next to the result of the command that read a data file or wrote a model, if something in the data stands out. */
 export const askPoints = (points: ReadonlyMap<number, Point>, open: readonly Issue[], isFile: boolean) =>
@@ -242,7 +243,7 @@ export const NOT_SHOWN =
   'looked_at is incomplete. It needs rows, over_time and values, with the numbers that were printed, also if nothing is wrong.'
 export const noEffect = (numbers: readonly number[]) =>
   `Point ${numbers.join(' and ')}: "unclear" means that these rows may be wrong. Which numbers change if they are? The effect is only "none" if ` +
-  'no number in the result uses these rows. Send all answers again.'
+  'no number in the result uses these rows. Only this answer is needed again, the others are noted.'
 
 export const NO_COUNT = 'Every problem needs rows, the number of bad rows that its proof printed.'
 
@@ -266,7 +267,7 @@ export const untold = (issues: readonly Issue[]) =>
   `The final message doesn't mention what the data check found, and the person who asked reads nothing else:
 ${issues.map(oneLine).join('\n')}
 
-It is needed again and in full, because it replaces the last one: first what is wrong and which numbers it changes, with a pointer to ${FILE}, then the rest.`
+It is needed again and in full, because it replaces the last one: first what is wrong and which numbers it changes, with a pointer to ${FILE}. ${STYLE}`
 
 /** At the start of a conversation. */
 export const known = (open: readonly Issue[], where = "this project's data") =>

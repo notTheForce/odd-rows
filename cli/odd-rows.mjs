@@ -7,7 +7,7 @@ import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
 // .claude-plugin/plugin.json
-var version = "0.6.1";
+var version = "0.6.2";
 
 // hooks/look.ts
 var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -216,6 +216,7 @@ function overTime({ column, unit, series, perDay }, size) {
   const isAlways = sorted.length >= length * 0.9;
   if (sorted.length < 14 || !(isAlways || isSame && sorted.length >= length * 0.6)) return points;
   const missing = [];
+  let expected = 0;
   const allDays = Array.from({ length }, (_, n) => new Date(Date.parse(first) + n * DAY).toISOString().slice(0, 10));
   const isOpen = WEEKDAYS.map((_, weekday) => {
     const dates = allDays.filter((_2, n) => (new Date(first).getUTCDay() + n) % 7 === weekday);
@@ -226,13 +227,15 @@ function overTime({ column, unit, series, perDay }, size) {
     const rows = perDay.get(day) ?? 0;
     const around = [-28, -21, -14, -7, 7, 14, 21, 28].map((step) => perDay.get(allDays[n + step] ?? "")).filter((one) => one !== void 0);
     const usual = median(around);
+    if (usual > 0) expected += Math.exp(-usual);
     if (rows === 0 && (usual >= 5 || isSame) && !gaps.some((one) => one.name === day || one.name === day.slice(0, 7))) missing.push(day);
     else if (around.length > 2 && usual >= 3 && (rows > usual || n > 0 && n < length - 1) && (rows >= usual * 5 || rows <= usual * 0.2) && Math.abs(rows - usual) >= Math.max(20, size * 5e-4)) {
       points.push({ weight: 2, rows: Math.abs(rows - usual), text: `${called(day)} has ${rowsOf(rows)}. Other ${WEEKDAYS[new Date(day).getUTCDay()]} around it have about ${roughly(usual)}.` });
     }
   }
   const isLong = missing.some((day, n) => n > 1 && Date.parse(day) - Date.parse(missing[n - 2] ?? "") <= 4 * DAY);
-  if (missing.length > 0 && (isAlways || isLong || missing.length <= 3)) {
+  const isChance = !isSame && expected > 0.05 && missing.length <= 1 + 3 * expected;
+  if (missing.length > 0 && !isChance && (isAlways || isLong || missing.length <= 3)) {
     points.push({ weight: isAlways || isLong ? 3 : 1, rows: 0, text: `There are no rows for ${calledAll(missing, allDays)}, but for ${isAlways ? "every other day" : "nearly every other day of the kind"}.` });
   }
   return points;

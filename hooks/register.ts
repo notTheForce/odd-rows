@@ -161,7 +161,7 @@ function readAnswers(given: unknown): Answer[] | string {
   const bad = answers.find(one => !points.has(one.point) || !/^(wrong|unclear|real)$/.test(one.verdict) || one.why === '' || one.effect === '')
   if (bad !== undefined) return 'Every answer needs the number of a point that was listed, a verdict (wrong, unclear or real), why and effect.'
   for (const { point } of open) (points.get(point) as OpenPoint).isAsked = true
-  return open.length > 0 ? words.noEffect(open.map(one => one.point)) : answers
+  return answers.filter(one => !open.includes(one)) // the others count already, withLeft asks for these
 }
 
 /** The report on data files. The plugin runs nothing here: the proof has to be something the agent ran already. */
@@ -209,7 +209,8 @@ async function reportOnFiles($: EngineInterface, input: Record<string, unknown>)
 /** The answer to a report, and which points it left out. */
 function withLeft(answer: string): string {
   const left = [...points].filter(([, point]) => !point.isAnswered).map(([at]) => at)
-  return left.length > 0 ? `${answer}\n\n${words.stillOpen(left)}` : answer
+  const [asked, open] = [left.filter(at => points.get(at)?.isAsked), left.filter(at => !points.get(at)?.isAsked)]
+  return [answer, ...(asked.length > 0 ? [words.noEffect(asked)] : []), ...(open.length > 0 ? [words.stillOpen(open)] : [])].join('\n\n')
 }
 
 /** Whether the report says what the data looks like, in numbers. */

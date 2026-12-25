@@ -1,6 +1,6 @@
 {
   "name": "odd-rows",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Looks through CSV and Excel files and dbt models without any AI, and lists what stands out.",
   "license": "MIT",
   "author": "notTheForce",

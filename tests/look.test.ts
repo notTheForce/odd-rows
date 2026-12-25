@@ -34,6 +34,13 @@ test('what stands out is found and said in plain words', () => {
   expect(found(['date', 'space', 'calls'], usage)).toEqual(['22 January 2025 to 30 January 2025: calls has exactly the same values as 21 January 2025.'])
 })
 
+test('one day without rows is chance in a small shop, and a gap in a busy one', () => {
+  const shop = (perDay: number) => Array.from({ length: 365 }, (_, d) => d)
+    .filter(d => d !== 142).flatMap(d => Array.from({ length: perDay + ((d * 7) % 3) }, (_, n) => [`o${d}-${n}`, day(d), String(10 + ((d * 13 + n * 7) % 50))]))
+  expect(found(['order', 'date', 'total'], shop(6))).toEqual([])
+  expect(found(['order', 'date', 'total'], shop(20))).toEqual(['There are no rows for 23 May 2025, but for every other day.'])
+})
+
 test('a table with one row a month: a typo is found, a chance match is not', () => {
   const month = (n: number) => `${2024 + Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}-01`
   const costs = Array.from({ length: 24 }, (_, n) => [month(n), 18000 + ((n * 370) % 900), 9000 + ((n * 530) % 1100), n === 4 ? 1330 : 1300 + n * 10])
